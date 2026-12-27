@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 'v2.8';
+const APP_VERSION = 'v2.9';
 
 // ---------- storage ----------
 
@@ -200,7 +200,9 @@ async function loadMonth(m, quiet = false) {
     store.set(KEYS.cache, state.cache);
     loadedAt[m] = Date.now();
     state.lastError = '';
-    if (state.month === m || (role() === 'mom' && state.momRange > 1)) render();
+    if (state.month === m || (role() === 'mom' && state.momRange > 1)) {
+      if (route() !== 'add') render();
+    }
   } catch (err) {
     state.lastError = navigator.onLine ? err.message : '';
     if (err.message === 'Invalid key') disconnected();
@@ -988,17 +990,17 @@ function bindFixed() {
     id: newId(), account: f.account, type: 'out', category: f.category, sub: f.sub, note: f.name,
     mode: 'upi', paid_by_me: f.account === 'mom' && f.paid_by_me, private: false, date: defaultDateFor(state.month),
   });
-  const markPaid = async (f, amount, note) => {
+  const markPaid = (f, amount, note) => {
     const m = state.month;
-    if (navigator.onLine) await loadMonth(m, true); // pick up anything the other phone just marked
     const done = fixedEntry(f, m);
     if (done) {
       toast(`${f.name} is already paid${done.logged_by && done.logged_by !== state.settings.name ? ` (${done.logged_by})` : ''}`);
       render();
       return;
     }
+    // Local-first (consistent with Add/Edit): fixedId(f, m) is deterministic, so syncing in the background cannot create duplicates.
     saveEntry({ ...base(f), id: fixedId(f, m), amount, note: note || f.name });
-    toast(`${f.name} marked paid`);
+    toast(navigator.onLine ? `${f.name} marked paid` : `${f.name} marked paid · will sync when online`);
     render();
   };
   app.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => {
