@@ -21,7 +21,7 @@
  * Actions: join (no key), config, list, save, members, invite, remove, archive_all
  */
 
-const SCHEMA = '8';
+const SCHEMA = '9';
 const TAB = { tx: 'Transactions', users: 'Users', cats: 'Categories', fixed: 'Fixed', archive: 'Archive', summaries: 'Summaries', review: 'ReviewQueue', rules: 'Rules' };
 const SUMMARY_COLS = ['month', 'for_month', 'data', 'published_at', 'published_by'];
 const REVIEW_COLS = ['id', 'email_id', 'date', 'time', 'bank', 'acct', 'channel', 'type', 'amount', 'payee', 'rrn', 'guess_account', 'guess_category', 'guess_sub', 'reason', 'status', 'resolved_note', 'raw_snippet'];
@@ -90,6 +90,12 @@ function ensureSchema_(force) {
 
     sheet_(ss, TAB.archive, TX_COLS);
     sheet_(ss, TAB.summaries, SUMMARY_COLS);
+
+    // v9: dedicated "One-off" category for Us so big planned/unplanned spends stay separate from normal living
+    if (!rows_(cats).some(r => r.account === 'us' && r.type === 'out' && r.name === 'One-off')) {
+      cats.getRange(cats.getLastRow() + 1, 1, 1, CAT_COLS.length)
+        .setValues([['us', 'out', 'One-off', '', 'Ceremony, Repair, Family education, Travel, Other', '', 'Big planned or unexpected one-offs']]);
+    }
 
     // v8: automated UPI alert reconciliation queue + learned merchant rules
     const review = sheet_(ss, TAB.review, REVIEW_COLS);
