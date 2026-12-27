@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 'v2.7';
+const APP_VERSION = 'v2.8';
 
 // ---------- storage ----------
 
@@ -518,11 +518,127 @@ function viewHome() {
     ${card}
     <button class="btn btn-primary" data-go="#/add?type=out">＋ Add expense</button>
     <button class="btn btn-outline" data-go="#/add?type=in">↙ Money received</button>
-    <div class="grid2">
+    <div class="grid3">
       <button class="tile" data-go="#/fixed"><span>Fixed</span><small>${fixedDone} of ${fixed.length} paid</small></button>
       <button class="tile" data-go="#/list"><span>This month</span><small>${count} entries</small></button>
+      <button class="tile" data-go="#/trends"><span>Trends</span><small>Charts</small></button>
     </div>
     ${syncLine()}`;
+}
+
+// ---------- views: trends & charts ----------
+
+function shortMoney(n) {
+  const v = Math.abs(Number(n) || 0);
+  if (v >= 10000000) return '₹' + (v / 10000000).toFixed(1).replace(/\.0$/, '') + 'Cr';
+  if (v >= 100000) return '₹' + (v / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
+  if (v >= 1000) return '₹' + Math.round(v / 1000) + 'k';
+  return '₹' + Math.round(v);
+}
+
+function spendEntries(account, m) {
+  return monthData(m).entries.filter(e => {
+    if (e.account !== account || e.type !== 'out') return false;
+    if (account === 'us' && e.category === SAVINGS) return false;
+    if (account === 'mom' && e.paid_by_me) return false;
+    return true;
+  });
+}
+
+function viewTrends() {
+  const m = state.month;
+  const acct = state.account;
+  const months = [];
+  for (let i = 5; i >= 0; i--) months.push(shiftMonth(m, -i));
+  const series = months.map(mo => {
+    const [y, mm] = mo.split('-').map(Number);
+    const short = new Date(y, mm - 1, 1).toLocaleDateString('en-IN', { month: 'short' });
+    const val = spendEntries(acct, mo).reduce((s, e) => s + Number(e.amount), 0);
+    return { month: mo, label: short, value: Math.round(val * 100) / 100 };
+  });
+  const maxVal = Math.max(...series.map(s => s.value), 1);
+
+  const W = 320, H = 148, padTop = 22, padBot = 26, chartH = H - padTop - padBot;
+  const step = W / series.length;
+  const barW = Math.min(34, step - 12);
+  const pts = series.map((s, i) => {
+    const cx = step * i + step / 2;
+    const bh = s.value > 0 ? Math.max(4, (s.value / maxVal) * chartH) : 0;
+    const y = padTop + chartH - bh;
+    return { ...s, cx, x: cx - barW / 2, y, bh };
+  });
+  const lineD = pts.filter(p => p.value > 0).map((p, idx) => `${idx ? 'L' : 'M'}${p.cx.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const barsSvg = pts.map(p => {
+    const active = p.month === m ? 'active' : '';
+    return `<g class="chart-bar ${active}" data-pick-month="${p.month}">
+      ${p.bh ? `<rect x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${barW}" height="${p.bh.toFixed(1)}" rx="5" />` : `<line x1="${p.x.toFixed(1)}" x2="${(p.x + barW).toFixed(1)}" y1="${padTop + chartH}" y2="${padTop + chartH}" stroke="var(--line)" stroke-width="2" />`}
+      <text class="chart-val ${active}" x="${p.cx.toFixed(1)}" y="${Math.max(12, p.y - 6).toFixed(1)}">${p.value > 0 ? shortMoney(p.value) : '—'}</text>
+      <text class="chart-lbl ${active}" x="${p.cx.toFixed(1)}" y="${H - 8}">${esc(p.label)}</text>
+    </g>`;
+  }).join('');
+
+  const curEntries = spendEntries(acct, m);
+  const curTotal = curEntries.reduce((s, e) => s + Number(e.amount), 0);
+  const byCat = Object.entries(curEntries.reduce((acc, e) => {
+    acc[e.category] = (acc[e.category] || 0) + Number(e.amount);
+    return acc;
+  }, {})).map(([name, amount]) => ({ name, amount: Math.round(amount * 100) / 100 }))
+    .sort((a, b) => b.amount - a.amount);
+  const maxCat = byCat.length ? byCat[0].amount : 1;
+
+  const catHtml = byCat.length
+    ? `<div class="bar-list">${byCat.map(c => {
+        const pct = curTotal > 0 ? Math.round((c.amount / curTotal) * 100) : 0;
+        const w = Math.max(2, Math.round((c.amount / maxCat) * 100));
+        return `<div>
+          <div class="bar-head"><span>${esc(c.name)}</span><span>${money(c.amount)}<small>${pct}%</small></span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${w}%"></div></div>
+        </div>`;
+      }).join('')}</div>`
+    : `<p class="empty-state">No spends logged for ${esc(monthLabel(m))}.</p>`;
+
+  const note = acct === 'us'
+    ? 'Excludes Savings & insurance so savings never look like spend.'
+    : 'Excludes paid-by-us entries charged to Hari & Harini.';
+
+  return `
+    ${topBar('Spend Trends')}
+    ${accountSwitch()}
+    ${monthNav()}
+    <div class="card">
+      <p class="chart-title">6-Month Spend Trend</p>
+      <p class="label">${esc(note)} Tap a bar to switch month.</p>
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="6-month spend trend bar and line chart">
+        ${barsSvg}
+        ${lineD ? `<path class="chart-line" d="${lineD}" />` : ''}
+        ${pts.filter(p => p.value > 0).map(p => `<circle class="chart-dot ${p.month === m ? 'active' : ''}" cx="${p.cx.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" />`).join('')}
+      </svg>
+    </div>
+    <div class="card">
+      <p class="chart-title">${esc(monthLabel(m))} by Category</p>
+      <p class="label">Total: <strong>${money(curTotal)}</strong> across ${byCat.length} ${byCat.length === 1 ? 'category' : 'categories'}</p>
+      ${catHtml}
+    </div>
+    ${syncLine()}`;
+}
+
+function bindTrends() {
+  document.querySelectorAll('[data-pick-month]').forEach(el => {
+    el.onclick = () => {
+      const next = el.dataset.pickMonth;
+      if (next > thisMonth()) return;
+      state.month = next;
+      render();
+      loadMonth(next, true);
+    };
+  });
+  // Quietly load any missing prior months for the 6-month trend
+  if (state.settings && navigator.onLine) {
+    for (let i = 1; i <= 5; i++) {
+      const mo = shiftMonth(state.month, -i);
+      if (!state.cache[mo] && !loadedAt[mo]) loadMonth(mo, true);
+    }
+  }
 }
 
 // ---------- views: Mom ----------
@@ -1156,9 +1272,10 @@ function render() {
     home: [viewHome, () => (role() === 'mom' ? bindMomHome() : role() === 'dad' ? bindDadHome() : null)],
     add: [viewAdd, bindAdd], fixed: [viewFixed, bindFixed], list: [viewList, bindList],
     settings: [viewSettings, bindSettings], family: [viewFamily, bindFamily], summary: [viewSummary],
+    trends: [viewTrends, bindTrends],
   };
   let [view, bind] = views[r] || views.home;
-  if ((r === 'fixed' && !isTeam()) || (r === 'family' && role() !== 'admin')) [view, bind] = views.home;
+  if (((r === 'fixed' || r === 'trends') && !isTeam()) || (r === 'family' && role() !== 'admin')) [view, bind] = views.home;
   if (r === 'add' && !draft) startDraft(params());
   const focused = document.activeElement?.id;
   app.innerHTML = view();

@@ -214,3 +214,22 @@ details[open] { display: flex; flex-direction: column; gap: 6px; }
 .step.total { font-weight: 650; border-bottom: 0; font-size: 18px; }
 .step.small { font-size: 14px; color: var(--muted); }
 .note { margin: 4px 0; font-size: 15px; }
+
+.chart-title { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+.chart-svg { width: 100%; height: auto; display: block; margin-top: 10px; overflow: visible; }
+.chart-bar { cursor: pointer; }
+.chart-bar rect { fill: var(--soft); stroke: var(--line); stroke-width: 1; }
+.chart-bar.active rect { fill: var(--accent); stroke: var(--accent); }
+.chart-lbl { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+.chart-lbl.active { fill: var(--text); font-weight: 650; }
+.chart-val { fill: var(--muted); font-size: 10px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.chart-val.active { fill: var(--accent-ink); font-weight: 650; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.chart-dot { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+.chart-dot.active { fill: var(--accent); }
+.bar-list { display: flex; flex-direction: column; gap: 11px; margin-top: 12px; }
+.bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; margin-bottom: 4px; }
+.bar-head span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bar-head small { color: var(--muted); font-weight: 400; margin-left: 4px; font-size: 12px; }
+.bar-track { height: 10px; background: var(--soft); border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--accent); border-radius: 6px; transition: width .2s ease; }
