@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = 'v2.9';
+const APP_VERSION = 'v2.10';
 
 // ---------- storage ----------
 
@@ -1079,16 +1079,14 @@ function viewList() {
   });
   const row = e => {
     const what = e.note || e.sub || e.category;
-    const kind = e.type === 'in' ? 'Received' : [e.category, e.sub].filter(x => x && x !== what).join(' · ');
-    const showWho = e.logged_by && e.logged_by !== me && pot !== 'dad' && pot !== 'mom'; // those tabs are one person's anyway
-    const meta = [kind, showWho ? e.logged_by : '', e.mode === 'cash' ? 'Cash' : ''].filter(Boolean).join(' · ');
+    const kind = e.type === 'in' ? 'Received' : (e.category !== what ? e.category : '');
     const tags = [
       e.paid_by_me ? '<span class="tag me">paid by us</span>' : '',
       e.private ? '<span class="tag">private</span>' : '',
       state.queue.some(q => q.id === e.id) ? '<span class="tag warn">waiting</span>' : '',
     ].join('');
     return `<button class="item" data-edit="${esc(e.id)}">
-      <span class="grow"><span class="title">${esc(what)}</span>${meta || tags ? `<span class="sub">${esc(meta)}${tags}</span>` : ''}</span>
+      <span class="grow"><span class="title">${esc(what)}</span>${kind || tags ? `<span class="sub">${esc(kind)}${tags}</span>` : ''}</span>
       <span class="amt ${e.type === 'in' ? 'in' : ''}">${e.type === 'in' ? '+' : ''}${money(e.amount)}</span>
     </button>`;
   };

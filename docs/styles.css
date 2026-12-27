@@ -123,11 +123,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .toggle-row[aria-checked="true"] .switch::after { left: 23px; }
 
 .list { display: flex; flex-direction: column; }
-.item { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; min-height: 56px; }
+.item { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; min-height: 52px; }
 .item:active { background: var(--soft); }
 .item .grow { flex: 1; min-width: 0; }
-.item .title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 1.3; }
-.item .sub { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.item .title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 16px; line-height: 1.3; }
+.item .sub { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
 .item .amt { font-weight: 600; white-space: nowrap; font-size: 16px; }
 .day { font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 4px 0; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .tag { display: inline-block; font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: 6px; background: var(--soft); color: var(--muted); margin-left: 6px; vertical-align: 1px; }
