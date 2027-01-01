@@ -506,8 +506,9 @@ function publishSummary_(summary, user) {
   lock.waitLock(20000);
   try {
     const sh = sheetOf_(TAB.summaries);
+    sh.getRange('A:B').setNumberFormat('@');
     const values = sh.getDataRange().getValues();
-    const idx = values.findIndex((r, i) => i > 0 && String(r[0]) === summary.month);
+    const idx = values.findIndex((r, i) => i > 0 && dateStr_(r[0]).slice(0, 7) === summary.month);
     const row = [summary.month, summary.for_month, data, new Date().toISOString(), user.name];
     if (idx > 0) sh.getRange(idx + 1, 1, 1, SUMMARY_COLS.length).setValues([row]);
     else sh.getRange(sh.getLastRow() + 1, 1, 1, SUMMARY_COLS.length).setValues([row]);
@@ -520,9 +521,9 @@ function publishSummary_(summary, user) {
 /** Latest published summary (or a given month). Dad gets only his own part. */
 function summary_(month, user) {
   const rows = rows_(sheetOf_(TAB.summaries))
-    .map(r => ({ month: String(r.month), data: String(r.data), published_at: String(r.published_at) }))
+    .map(r => ({ month: dateStr_(r.month).slice(0, 7), data: String(r.data), published_at: String(r.published_at) }))
     .filter(r => !month || r.month === month)
-    .sort((a, b) => b.month.localeCompare(a.month));
+    .sort((a, b) => b.month.localeCompare(a.month) || b.published_at.localeCompare(a.published_at));
   if (!rows.length) return null;
   const s = JSON.parse(rows[0].data);
   s.published_at = rows[0].published_at;
